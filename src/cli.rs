@@ -55,27 +55,27 @@ fn execute(arguments: Vec<String>, out: &mut dyn Write, errors: &mut dyn Write) 
     let mut arguments = arguments.into_iter();
     let command = arguments.next().unwrap_or_default();
     let mut options = Options::parse(arguments)?;
-    if matches!(command.as_str(), "prepare" | "run" | "smoke") {
-        if let Some(host) = options.take("host")? {
-            let mut remote = Remote::new(host);
-            if let Some(directory) = options.take("remote-directory")? {
-                remote.directory = directory;
-            }
-            remote.program = options.take("remote-program")?;
-            let arguments = std::mem::take(&mut options.positional)
-                .into_iter()
-                .chain(
-                    std::mem::take(&mut options.named)
-                        .into_iter()
-                        .flat_map(|(name, value)| [format!("--{name}"), value]),
-                )
-                .collect();
-            // A termination signal cancels the host's command, whose output is still copied back.
-            let cancellation = Cancellation::new();
-            let _signals = cancellation.on_termination_signals();
-            let outcome = remote.execute(&command, arguments, &cancellation)?;
-            return write!(out, "{}", outcome.stdout);
+    if matches!(command.as_str(), "prepare" | "run" | "smoke")
+        && let Some(host) = options.take("host")?
+    {
+        let mut remote = Remote::new(host);
+        if let Some(directory) = options.take("remote-directory")? {
+            remote.directory = directory;
         }
+        remote.program = options.take("remote-program")?;
+        let arguments = std::mem::take(&mut options.positional)
+            .into_iter()
+            .chain(
+                std::mem::take(&mut options.named)
+                    .into_iter()
+                    .flat_map(|(name, value)| [format!("--{name}"), value]),
+            )
+            .collect();
+        // A termination signal cancels the host's command, whose output is still copied back.
+        let cancellation = Cancellation::new();
+        let _signals = cancellation.on_termination_signals();
+        let outcome = remote.execute(&command, arguments, &cancellation)?;
+        return write!(out, "{}", outcome.stdout);
     }
     let cancellation = Cancellation::new();
     match command.as_str() {

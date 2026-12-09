@@ -103,10 +103,10 @@ impl Scenario {
                 )));
             }
         }
-        if let Some(baseline) = &self.baseline {
-            if !names.contains(baseline.as_str()) {
-                return Err(context(format!("baseline {baseline:?} is not a variant")));
-            }
+        if let Some(baseline) = &self.baseline
+            && !names.contains(baseline.as_str())
+        {
+            return Err(context(format!("baseline {baseline:?} is not a variant")));
         }
         if self.shared_placement && self.roles.is_empty() {
             return Err(context(

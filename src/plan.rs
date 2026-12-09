@@ -580,28 +580,26 @@ fn plan_roles(
             binary,
             features,
         } = &role.program
-        {
-            if options
+            && options
                 .artifacts
                 .helper_index(package, binary, features)
                 .is_none()
-            {
-                return Err(invalid_input(format!(
-                    "role {:?} runs {package}'s binary {binary} with features {features:?}, which these artifacts do not include; prepare the scenario again",
-                    role.name
-                )));
-            }
+        {
+            return Err(invalid_input(format!(
+                "role {:?} runs {package}'s binary {binary} with features {features:?}, which these artifacts do not include; prepare the scenario again",
+                role.name
+            )));
         }
-        if let RoleProgram::External { name } = &role.program {
-            if !programs.iter().any(|program| &program.name == name) {
-                let path = options.programs.get(name).ok_or_else(|| {
+        if let RoleProgram::External { name } = &role.program
+            && !programs.iter().any(|program| &program.name == name)
+        {
+            let path = options.programs.get(name).ok_or_else(|| {
                     invalid_input(format!(
                         "role {:?} runs the external program {name:?}; give its path with --program {name}=PATH",
                         role.name
                     ))
                 })?;
-                programs.push(ExternalProgram::identify(name, path)?);
-            }
+            programs.push(ExternalProgram::identify(name, path)?);
         }
         roles.push(PlannedRole {
             name: role.name.clone(),
