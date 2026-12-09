@@ -594,11 +594,11 @@ fn plan_roles(
             && !programs.iter().any(|program| &program.name == name)
         {
             let path = options.programs.get(name).ok_or_else(|| {
-                    invalid_input(format!(
-                        "role {:?} runs the external program {name:?}; give its path with --program {name}=PATH",
-                        role.name
-                    ))
-                })?;
+                invalid_input(format!(
+                    "role {:?} runs the external program {name:?}; give its path with --program {name}=PATH",
+                    role.name
+                ))
+            })?;
             programs.push(ExternalProgram::identify(name, path)?);
         }
         roles.push(PlannedRole {
