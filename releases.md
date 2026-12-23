@@ -1,9 +1,19 @@
 # Releases
 
-## Unreleased
+## v0.4.1
 
 - Add the instruction gate, extracted from base-markdown's `bench:instructions`: `base-benchmark instructions --base REV` (`instructions`, `Workspace::instructions`, with an `InstructionsRequest`, returning an `Outcome` whose `Verdict` is `passed` or `accepted`) counts each stage of a project's driver, each a function that callgrind counts with `--toggle-collect`, on each workload under each preset, at `REV` and at the working tree, and fails where the geometric mean over a stage's workloads under a preset grows by more than the project's threshold, or where the driver changed, unless the pull request's description, given with `--description`, has a line outside fenced code and HTML comments that starts with `Instructions:`, gives three words or more, and names each stage that grew and `driver` for a changed driver. Projects declare the driver, `{ binary = NAME }` or `{ example = NAME }`, a command that writes the runs, each a stage on a workload under a preset with the driver's arguments for it, and the threshold, which has no default, in `[workspace.metadata.base-benchmark.instructions]` (`Gate`, `Driver`, `Run`). It needs valgrind, as `valgrind` on `PATH`, and git and tar. Callgrind counts each stage function from entry to return as `--toggle-collect=*::FUNCTION`, so a stage function is neither inlined, generic, nor recursive. The base is unpacked with `tar -x -m`, so that Cargo builds it afresh in a target directory kept from run to run; both trees run the working tree's driver, but for a base that cannot build it, which runs its own. Counts are deterministic on one host, for the same paths and toolchain, so the gate compares the two trees of one run, and counts from different runs are not comparable. The table goes to stderr and is appended to `--summary`.
 - Declare Rust 1.88 as the minimum supported version in `rust-version`, the version the Bake development tooling requires: with an older version, Cargo's version-aware resolver selected two `bake` versions for the private task package, which then failed to build.
+- Add the instruction gate, extracted from base-markdown's bench:instructions. ([#38](https://github.com/base-rs/base-benchmark/pull/38))
+- Update bake to 0.30 and bake-cargo to 0.14. ([#37](https://github.com/base-rs/base-benchmark/pull/37))
+- Update the task tooling to bake 0.25, bake-cargo 0.13.1, and base-project 0.1.16. ([#36](https://github.com/base-rs/base-benchmark/pull/36))
+- Run tasks with bake::main(), which reports errors through base-console. ([#35](https://github.com/base-rs/base-benchmark/pull/35))
+- Fix the indentation of the missing external program error. ([#34](https://github.com/base-rs/base-benchmark/pull/34))
+- Declare Rust 1.88 as the minimum supported version, as the Bake development tooling requires. ([#33](https://github.com/base-rs/base-benchmark/pull/33))
+- Take hana's host lock through a read-only redirection, since `flock FILE` opens it with `O_CREAT`, which `fs.protected_regular` refuses for another user's lock in `/tmp`. ([2c811b2](https://github.com/base-rs/base-benchmark/commit/2c811b2b462879c7a6b47f4227952cd3c9613628))
+- Describe measuring hosts once for every repository in `hosts`, starting with hana. ([2b5e21e](https://github.com/base-rs/base-benchmark/commit/2b5e21eb0ccb7e95d798ba4b124a8727afddf4aa))
+- Update to bake-license 0.2.10. ([#29](https://github.com/base-rs/base-benchmark/pull/29))
+- Update the private task package to base-project 0.1.8 and check license headers in pull requests. ([a1e40d6](https://github.com/base-rs/base-benchmark/commit/a1e40d6669b9ec676b37f793fbce14d2b865f399))
 
 ## v0.4.0
 
