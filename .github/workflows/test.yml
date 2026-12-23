@@ -24,6 +24,8 @@ jobs:
         run: cargo install cargo-bake --locked
       - name: Install coverage tool
         run: cargo install cargo-llvm-cov --locked
+      - name: Install callgrind, which the instruction gate's tests run
+        run: sudo apt-get update && sudo apt-get install --yes valgrind
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Check the workload-only build that projects use with `default-features = false`

@@ -34,6 +34,8 @@ pub mod cli;
 #[cfg(feature = "runner")]
 mod config;
 #[cfg(feature = "runner")]
+mod instructions;
+#[cfg(feature = "runner")]
 mod placement;
 #[cfg(feature = "runner")]
 mod plan;
@@ -70,6 +72,10 @@ pub use artifact::{
 #[cfg(feature = "runner")]
 pub use config::{
     METADATA_KEY, Scenario, Suite, Variant, canonical_features, cargo_program, discover, select,
+};
+#[cfg(feature = "runner")]
+pub use instructions::{
+    Driver, Gate, INSTRUCTIONS_KEY, InstructionsRequest, Outcome, Run, Verdict, instructions,
 };
 #[cfg(feature = "runner")]
 pub use placement::{SharedCore, Topology};

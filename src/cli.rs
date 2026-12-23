@@ -3,6 +3,7 @@
 
 //! The `base-benchmark` command. It parses arguments and calls [`Workspace`] operations, exactly as the Bake tasks do.
 use crate::config::invalid_input;
+use crate::instructions::InstructionsRequest;
 use crate::plan::parse_cpus;
 use crate::prepare::Tree;
 use crate::remote::Remote;
@@ -26,6 +27,7 @@ usage: base-benchmark COMMAND [--name value]...
              [--program NAME=PATH]... [--perf-event EVENT]... [--timeout-seconds N] [--lock PATH]
              [--output DIR] [--decision-rule TEXT] [--idle-host true] [--stack-padding false]
   summarize  DIR
+  instructions --base REV [--manifest-path PATH] [--description FILE] [--summary FILE]
   version
 
 --cpus places a single-process scenario's workloads; --role-cpus places each role of a multi-process scenario.
@@ -35,7 +37,12 @@ Prepare, run, and smoke also accept --host HOST [--remote-directory DIR] [--remo
 another host over SSH, mirroring local paths there with rsync and copying the output back. Program paths name
 files on that host and pass unchanged.
 
-Run, smoke, and summarize print a report on stdout; list and prepare print JSON. Progress goes to stderr.";
+Instructions counts each stage of the gate that the workspace declares, at REV and at the working tree, under
+callgrind; --description is the pull request's description, read for a stated reason, and --summary a Markdown
+file the table is appended to.
+
+Run, smoke, and summarize print a report on stdout; list, prepare, and instructions print JSON. Progress, and the
+instruction gate's table, go to stderr.";
 
 /// Run the command with `arguments` (excluding the program name).
 pub fn main(arguments: Vec<String>, out: &mut dyn Write, errors: &mut dyn Write) -> ExitCode {
@@ -158,6 +165,18 @@ fn execute(arguments: Vec<String>, out: &mut dyn Write, errors: &mut dyn Write) 
             let _signals = cancellation.on_termination_signals();
             let campaign = workspace.run(request, &cancellation, errors)?;
             writeln!(out, "{}\n{}", campaign.output.display(), campaign.report)
+        }
+        "instructions" => {
+            let workspace = Workspace::new(options.path("manifest-path")?);
+            let mut request = InstructionsRequest::new(options.required("base")?);
+            if let Some(path) = options.take("description")? {
+                request.description = std::fs::read_to_string(&path).map_err(|error| {
+                    io::Error::new(error.kind(), format!("cannot read {path}: {error}"))
+                })?;
+            }
+            request.summary = options.take("summary")?.map(PathBuf::from);
+            options.finish(0)?;
+            print_json(out, &workspace.instructions(&request, errors)?)
         }
         "summarize" => {
             options.finish(1)?;
