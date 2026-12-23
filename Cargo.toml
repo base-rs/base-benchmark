@@ -9,6 +9,10 @@ repository = "https://github.com/base-rs/base-benchmark"
 readme = "readme.md"
 include = ["src/**", "context/**", "templates/**", "Cargo.toml", "/readme.md", "/license.md", "/releases.md"]
 
+# `--cfg callgrind` runs the instruction gate's fixture tests, which need valgrind (tests/instructions.rs).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(callgrind)"] }
+
 [workspace]
 members = ["bake"]
 resolver = "3"

@@ -1,7 +1,7 @@
 // Released under the MIT License.
 // Copyright, 2026, by Samuel Williams.
 
-//! The instruction gate on a fixture workspace: a library and a driver of two stages, built at a committed base and at the working tree, and counted by callgrind, which must be on `PATH`.
+//! The instruction gate on a fixture workspace: a library and a driver of two stages, built at a committed base and at the working tree, and counted by callgrind, which must be on `PATH`. The tests run only with `--cfg callgrind`, as `test.yml` runs them, and are ignored otherwise, so that a build without valgrind, such as the publish workflow's, passes.
 #![cfg(feature = "runner")]
 
 mod support;
@@ -172,6 +172,10 @@ fn rows(table: &str) -> Vec<(String, u64, u64)> {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn the_same_tree_counts_the_same_at_both() {
     let directory = tempfile::tempdir().unwrap();
     let manifest = standard(&directory.path().join("project"));
@@ -193,6 +197,10 @@ fn the_same_tree_counts_the_same_at_both() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_stage_that_grows_needs_a_reason_that_names_it() {
     let directory = tempfile::tempdir().unwrap();
     let manifest = standard(&directory.path().join("project"));
@@ -228,6 +236,10 @@ fn a_stage_that_grows_needs_a_reason_that_names_it() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_changed_driver_counts_the_same_calls_at_both() {
     let directory = tempfile::tempdir().unwrap();
     let manifest = standard(&directory.path().join("project"));
@@ -266,6 +278,10 @@ fn calling_total(project: &Path) {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_base_that_cannot_build_the_driver_runs_its_own() {
     let directory = tempfile::tempdir().unwrap();
     let project = directory.path().join("project");
@@ -284,6 +300,10 @@ fn a_base_that_cannot_build_the_driver_runs_its_own() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_base_whose_own_driver_cannot_build_either_fails() {
     let directory = tempfile::tempdir().unwrap();
     let project = directory.path().join("project");
@@ -308,6 +328,10 @@ fn a_base_whose_own_driver_cannot_build_either_fails() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_base_that_cannot_take_its_own_driver_back_fails() {
     let directory = tempfile::tempdir().unwrap();
     let project = directory.path().join("project");
@@ -330,6 +354,10 @@ fn a_base_that_cannot_take_its_own_driver_back_fails() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_base_without_the_driver_runs_the_working_trees() {
     let directory = tempfile::tempdir().unwrap();
     let manifest = fixture(
@@ -343,6 +371,10 @@ fn a_base_without_the_driver_runs_the_working_trees() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_base_whose_tree_cannot_hold_the_driver_fails() {
     let directory = tempfile::tempdir().unwrap();
     let project = directory.path().join("project");
@@ -359,6 +391,10 @@ fn a_base_whose_tree_cannot_hold_the_driver_fails() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_tree_that_cannot_build_fails() {
     let directory = tempfile::tempdir().unwrap();
     let project = directory.path().join("project");
@@ -388,6 +424,10 @@ fn a_tree_that_cannot_build_fails() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_stage_that_counts_nothing_fails() {
     let directory = tempfile::tempdir().unwrap();
     let project = directory.path().join("project");
@@ -422,6 +462,10 @@ fn a_stage_that_counts_nothing_fails() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn workloads_come_from_a_command() {
     let directory = tempfile::tempdir().unwrap();
     let failing = fixture(
@@ -438,6 +482,10 @@ fn workloads_come_from_a_command() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_workspace_without_a_gate_fails() {
     let directory = tempfile::tempdir().unwrap();
     let manifest = support::workspace(&directory.path().join("project"), "");
@@ -449,6 +497,10 @@ fn a_workspace_without_a_gate_fails() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn an_unknown_base_fails() {
     let directory = tempfile::tempdir().unwrap();
     let manifest = standard(&directory.path().join("project"));
@@ -466,6 +518,10 @@ fn an_unknown_base_fails() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn a_driver_that_cannot_be_read_fails() {
     let directory = tempfile::tempdir().unwrap();
     let project = directory.path().join("project");
@@ -497,6 +553,10 @@ impl Write for Refusing {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn outputs_that_cannot_be_written_fail() {
     let directory = tempfile::tempdir().unwrap();
     let project = directory.path().join("project");
@@ -525,6 +585,10 @@ fn outputs_that_cannot_be_written_fail() {
 }
 
 #[test]
+#[cfg_attr(
+    not(callgrind),
+    ignore = "needs valgrind on PATH; run with RUSTFLAGS='--cfg callgrind'"
+)]
 fn the_command_runs_the_gate() {
     let directory = tempfile::tempdir().unwrap();
     let manifest = standard(&directory.path().join("project"));
