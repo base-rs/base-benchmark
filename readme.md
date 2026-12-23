@@ -30,7 +30,7 @@ The hosts that Base projects measure on are described once, for every repository
 
 ## Development
 
-Install the [Bake launcher](https://github.com/base-rs/bake), then run `cargo bake test`, or `cargo bake test:coverage --all-targets true` for the coverage gate. Integration tests build small fixture workspaces with Cargo and run shell workloads; they need Linux, `cargo`, `rustc`, and `git`. The private `bake/` workspace member supplies shared Base development tasks and is not a dependency of the library.
+Install the [Bake launcher](https://github.com/base-rs/bake), then run `cargo bake test`, or `cargo bake test:coverage --all-targets true` for the coverage gate. Integration tests build small fixture workspaces with Cargo and run shell workloads; they need Linux, `cargo`, `rustc`, and `git`. The instruction gate's fixture tests also need valgrind on `PATH`, and run only with `RUSTFLAGS='--cfg callgrind'`, as CI's test job runs them; otherwise they are ignored, and the coverage gate, which needs them, fails. The private `bake/` workspace member supplies shared Base development tasks and is not a dependency of the library.
 
 ## Releases
 
