@@ -162,6 +162,84 @@ base-benchmark summarize target/base-benchmark/periodic-screening-TIME
 - **Requirements.** `ssh`, and `rsync` 3.2.3 or later, on both machines, and a POSIX shell and Cargo on the host. `BASE_BENCHMARK_SSH` and `BASE_BENCHMARK_RSYNC` name other local programs. The host lock, CPU placement, and the idle-host declaration all apply to the host. Preparation does not take the host lock, so prepare before measuring rather than during another campaign.
 - **Host documents.** The hosts that Base projects measure on are each described once, in base-benchmark's [hosts](https://github.com/base-rs/base-benchmark/blob/main/hosts/readme.md): hardware, settings, how to measure there, and the commands that gathered them. Link to a host's document rather than repeat it, and record each benchmark's CPU placement on it, with the measurements behind it, with the benchmark.
 
+## Gate pull requests on instruction counts
+
+Times on a hosted CI runner mean little, but the user-space instructions that callgrind counts are deterministic on one host, for the same paths and the same toolchain. The instruction gate counts each stage of a project's driver at a base revision and at the working tree, in one run, and fails where a stage grows by more than the project's threshold, unless the pull request states why. It runs no workload binary through the runner and writes no campaign: a workload binary can serve as its driver.
+
+### Write the driver
+
+The driver is a binary or example that runs one stage on one workload under one preset per process, as its arguments say. Each stage is a function that callgrind counts, with everything it calls:
+
+```rust,ignore
+#[inline(never)]
+fn stage_render(config: &Config, text: &str) -> usize {
+    // Async code runs its executor inside the stage: an async function's state machine can be inlined into its caller.
+    futures::executor::block_on(render(config, text))
+}
+```
+
+- Callgrind starts counting on entry to a function whose name matches `*::FUNCTION`, the last component of its path, and stops on its return, so that no function nested in it, such as a closure, or an executor or thread-local access instantiated with the stage's own types, matches too.
+- The stage function must not be inlined, which would leave nothing to match, nor generic, whose instances' names end in their type arguments, nor recursive, since each nested entry toggles counting.
+- A stage that counts nothing, as where its function is renamed or inlined, fails the gate. Prepare inputs and check correctness outside the stage.
+
+### Declare the gate
+
+In the workspace root's `Cargo.toml`, which `cargo package` leaves out of published packages:
+
+```toml
+[workspace.metadata.base-benchmark.instructions]
+package = "project-benchmark-rendering"
+driver = { binary = "project-benchmark-rendering" }  # or { example = "NAME" }
+driver-paths = ["benchmarks/rendering"]  # files or directories copied from the working tree over the base
+threshold = 0.01                         # required: 1%
+workloads-command = ["cp", "benchmarks/rendering/instructions.json", "{directory}/workloads.json"]
+```
+
+`workloads-command` is run once, in the working tree, to write the runs to `{directory}/workloads.json`, in a directory it empties first. It can copy a committed file, as above, or generate the runs and their inputs. `{directory}` in the command and in each run's arguments is that directory, so inputs can be files there. Its output goes to stderr. Each run is the driver's arguments for one stage on one workload under one preset:
+
+```json
+[
+  { "stage": "list", "preset": "engine", "workload": "plain", "function": "stage_measured",
+    "arguments": ["--iterations", "100", "--workload", "list", "--variant", "engine", "--corpus", "plain"] }
+]
+```
+
+- A run's `function` defaults to `stage_STAGE`. Stage names are words of ASCII letters and digits, the words a reason names them by, and `driver` is reserved. No stage, preset, and workload are run twice.
+- Each stage under each preset is gated alone, over the geometric mean of its workloads, in the order the runs first name them. The geometric mean dilutes a cost that only some of the workloads bear; the table names each row's largest change.
+
+### Run it
+
+```sh
+cargo bake benchmark:instructions --base main --description description.md --summary "$GITHUB_STEP_SUMMARY"
+base-benchmark instructions --base main --description description.md
+```
+
+Both unpack `--base` with `git archive`, giving every file the time it is unpacked so that Cargo builds the base afresh, copy the working tree's driver over the base's, refusing a symbolic link in the base at or above a driver path, and build each tree with `$CARGO`, or else `cargo`, into its own target directory under `target/base-benchmark/instructions`, kept from run to run. Where the base cannot build the working tree's driver and has a driver of its own, each tree runs its own. Callgrind, `valgrind` on `PATH`, counts the runs in batches of as many as there are CPUs. The table goes to stderr and is appended to `--summary`; the result, on stdout for the command, is `passed` or `accepted` with a message.
+
+A stage under a preset whose geometric mean grew by more than the threshold, or a changed driver, needs a reason: a line of the description, outside fenced code and HTML comments, that starts with `Instructions:`, gives three words or more, and names each such stage, and `driver` for a changed driver. A reason covers only what it names, and several such lines are read together. The gate fails with each item that needs a reason and what the reason lacks.
+
+In CI, run it on each pull request against its first parent, with `fetch-depth: 2`, and again whenever the description is edited, so that a new reason is read: the `edited` event of `pull_request`.
+
+### Counts compare only within a run
+
+The counts are deterministic on one host, for the same paths and the same toolchain, and the gate compares two trees counted in one run. Counts from different runs are not comparable to the instruction:
+
+- **The host's CPU.** glibc chooses its string and memory routines by the CPU's features, so a host with others runs different instructions; hiding CPU features from glibc moved cells by up to 0.94%.
+- **The paths.** The length of the driver's arguments, the executable's path and a workload's, moves where its allocations fall, and with them the counts, by up to about 0.07% in base-markdown's workloads. Both trees therefore run from paths of the same length, `target-base` and `target-head`, with the same workload files; a checkout elsewhere, or another work directory, counts differently.
+- **The toolchain.** Both trees are built with the same one in a run, and another compiles differently.
+
+### What it cannot see
+
+Instruction counts are not times. The gate sees instructions added above about the threshold of a stage's geometric mean, also in stages that a change reaches only through how shared code is compiled, and the allocator's own, since `malloc` and `free` run in user space.
+
+- It does not see a branch or two per call, which is a fraction of a percent unless the stage does little else.
+- It does not see costs under the threshold that pass one pull request at a time.
+- It does not see a cost that one workload of several bears below about the threshold times their number.
+- It does not see the kernel's work, system calls and page faults, nor the hardware's, cache misses and branch mispredictions, which can make a change slower without an instruction more.
+- It does not see contention or waiting, nor anything outside the stage functions.
+
+Memory layout does move counts, as above, and a small source change can move them by a few tenths of a percent either way, as the compiler inlines differently. Time what the gate cannot see with `benchmark:run`.
+
 ## How samples are launched
 
 Code and stack layout can change a program's speed as much as a real optimization. Each sample therefore starts under controlled conditions:

@@ -3,6 +3,7 @@
 
 use crate::artifact::ArtifactManifest;
 use crate::config::{self, Scenario, Suite};
+use crate::instructions::{self, InstructionsRequest, Outcome};
 use crate::plan::{Mode, Plan, PlanOptions, default_lock_path};
 use crate::prepare::{Helper, Overlay, PrepareOptions, Prepared, Tree, prepare};
 use crate::role::RoleProgram;
@@ -94,6 +95,15 @@ impl Workspace {
     pub fn with_program(mut self, name: impl Into<String>, path: impl Into<PathBuf>) -> Self {
         self.programs.insert(name.into(), path.into());
         self
+    }
+
+    /// Run the instruction gate that the workspace declares in `[workspace.metadata.base-benchmark.instructions]`, writing its table to `errors`; see [`instructions::instructions`].
+    pub fn instructions(
+        &self,
+        request: &InstructionsRequest,
+        errors: &mut dyn Write,
+    ) -> io::Result<Outcome> {
+        instructions::instructions(&self.cargo, &self.manifest_path, request, errors)
     }
 
     pub fn suites(&self) -> io::Result<Vec<Suite>> {

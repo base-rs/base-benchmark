@@ -249,6 +249,11 @@ fn release() -> String {
 ///
 /// Packages opt in with `[package.metadata.base-benchmark]`. Unpublished packages are included; nothing is executed or built.
 pub fn discover(cargo: &Path, manifest_path: &Path) -> io::Result<Vec<Suite>> {
+    parse_metadata(&metadata(cargo, manifest_path)?)
+}
+
+/// The locked Cargo metadata of the workspace containing `manifest_path`, without dependencies.
+pub(crate) fn metadata(cargo: &Path, manifest_path: &Path) -> io::Result<Value> {
     let output = Command::new(cargo)
         .args([
             "metadata",
@@ -267,8 +272,7 @@ pub fn discover(cargo: &Path, manifest_path: &Path) -> io::Result<Vec<Suite>> {
             String::from_utf8_lossy(&output.stderr).trim()
         )));
     }
-    let metadata: Value = serde_json::from_slice(&output.stdout).map_err(io::Error::other)?;
-    parse_metadata(&metadata)
+    serde_json::from_slice(&output.stdout).map_err(io::Error::other)
 }
 
 pub(crate) fn parse_metadata(metadata: &Value) -> io::Result<Vec<Suite>> {

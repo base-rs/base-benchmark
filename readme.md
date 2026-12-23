@@ -7,7 +7,8 @@ Workloads stay project-owned: a workload binary measures its own operations and 
 - builds labelled source trees into frozen executables with build and dependency provenance, plus same-source layout replicas;
 - runs every subject in seeded random rounds under a host-wide lock, from equal-length paths with a controlled environment and random stack padding, with CPU placement, deadlines, and process-group cleanup, alone or as one role of a session with services and a driver;
 - rejects malformed or inconsistent evidence, including subjects that did different work;
-- summarizes paired changes with explicit metric scopes, resolution-aware ratios, sign tests, and interpretation warnings.
+- summarizes paired changes with explicit metric scopes, resolution-aware ratios, sign tests, and interpretation warnings;
+- gates pull requests on the instructions of each stage of a project's driver, counted by callgrind at a base revision and at the working tree, against a threshold the project declares.
 
 The `base-benchmark` command and the [`bake-benchmark`](https://github.com/base-rs/bake-benchmark) tasks call the same operations. No Python is involved.
 
@@ -15,7 +16,7 @@ The `base-benchmark` command and the [`bake-benchmark`](https://github.com/base-
 
 ## Usage
 
-See [Using the Shared Benchmark Tooling](context/usage.md) for writing a workload, declaring scenarios in Cargo metadata, and running smoke, screening, and recorded campaigns. Run `base-benchmark help` for command options. Workloads depend on the crate with `default-features = false`, which provides only records, `Interval`, and a driver's `Window`.
+See [Using the Shared Benchmark Tooling](context/usage.md) for writing a workload, declaring scenarios in Cargo metadata, running smoke, screening, and recorded campaigns, and gating pull requests on instruction counts. Run `base-benchmark help` for command options. Workloads depend on the crate with `default-features = false`, which provides only records, `Interval`, and a driver's `Window`.
 
 The hosts that Base projects measure on are described once, for every repository, in [hosts](hosts/readme.md): their hardware, settings, and how to measure there. Each benchmark keeps its own CPU placement on a host in its repository.
 
