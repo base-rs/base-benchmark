@@ -17,9 +17,6 @@ unexpected_cfgs = { level = "warn", check-cfg = ["cfg(callgrind)"] }
 members = ["bake"]
 resolver = "3"
 
-[workspace.metadata.bake.release]
-reviewers = ["base-rs/maintainers"]
-
 [features]
 default = ["runner"]
 # Preparation, collection, summaries, and the `base-benchmark` command. Workloads need only records and `Interval`: depend with `default-features = false`.
