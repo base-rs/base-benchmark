@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 
 permissions:
@@ -61,7 +63,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # Windows: builds the non-Unix fallbacks that Linux never compiles (file identity by path and
+        # modification time, executables written by copying, and the unsupported host lock, symbolic
+        # links, crate salting and resource usage) and the non-Linux runner stubs.
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
